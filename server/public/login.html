@@ -1,23 +1,30 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gas Detector AI — Login</title>
-  <meta name="description" content="Secure login portal for the ESP32 Gas Detector AI monitoring system." />
+  <title>Gas Detection and Ventilation System - Login</title>
+  <meta name="description" content=" Login portal for the ESP32 Gas Detection and Ventilation system." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    *,
+    *::before,
+    *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
 
     :root {
-      --accent:    #00d4ff;
-      --accent2:   #7b2ff7;
-      --danger:    #ff4d6d;
-      --glass-bg:  rgba(255,255,255,0.05);
-      --glass-border: rgba(255,255,255,0.12);
-      --text:      #e8eaf0;
-      --muted:     #6b7280;
+      --accent: #00d4ff;
+      --accent2: #7b2ff7;
+      --danger: #ff4d6d;
+      --glass-bg: rgba(255, 255, 255, 0.05);
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --text: #e8eaf0;
+      --muted: #6b7280;
     }
 
     body {
@@ -33,8 +40,12 @@
 
     /* Animated orb background */
     .bg {
-      position: fixed; inset: 0; z-index: 0; overflow: hidden;
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
     }
+
     .orb {
       position: absolute;
       border-radius: 50%;
@@ -42,18 +53,50 @@
       opacity: 0.35;
       animation: drift 12s ease-in-out infinite alternate;
     }
-    .orb-1 { width: 600px; height: 600px; background: #7b2ff7; top: -200px; left: -200px; animation-delay: 0s; }
-    .orb-2 { width: 500px; height: 500px; background: #00d4ff; bottom: -150px; right: -150px; animation-delay: -5s; }
-    .orb-3 { width: 400px; height: 400px; background: #ff4d6d; top: 50%; left: 50%; transform: translate(-50%,-50%); opacity: 0.15; animation-delay: -3s; }
+
+    .orb-1 {
+      width: 600px;
+      height: 600px;
+      background: #7b2ff7;
+      top: -200px;
+      left: -200px;
+      animation-delay: 0s;
+    }
+
+    .orb-2 {
+      width: 500px;
+      height: 500px;
+      background: #00d4ff;
+      bottom: -150px;
+      right: -150px;
+      animation-delay: -5s;
+    }
+
+    .orb-3 {
+      width: 400px;
+      height: 400px;
+      background: #ff4d6d;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      opacity: 0.15;
+      animation-delay: -3s;
+    }
 
     @keyframes drift {
-      from { transform: translate(0, 0) scale(1); }
-      to   { transform: translate(30px, 20px) scale(1.05); }
+      from {
+        transform: translate(0, 0) scale(1);
+      }
+
+      to {
+        transform: translate(30px, 20px) scale(1.05);
+      }
     }
 
     /* Login card */
     .card {
-      position: relative; z-index: 10;
+      position: relative;
+      z-index: 10;
       background: rgba(12, 12, 25, 0.6);
       backdrop-filter: blur(24px);
       -webkit-backdrop-filter: blur(24px);
@@ -62,25 +105,35 @@
       padding: 48px 40px 40px;
       width: 100%;
       max-width: 400px;
-      box-shadow: 0 32px 80px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.04);
-      animation: slideUp 0.5s cubic-bezier(.16,1,.3,1) both;
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.04);
+      animation: slideUp 0.5s cubic-bezier(.16, 1, .3, 1) both;
     }
+
     @keyframes slideUp {
-      from { opacity: 0; transform: translateY(30px); }
-      to   { opacity: 1; transform: translateY(0); }
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
 
     .logo {
       text-align: center;
       margin-bottom: 32px;
     }
+
     .logo .icon {
       font-size: 3rem;
       display: block;
       line-height: 1;
       margin-bottom: 12px;
-      filter: drop-shadow(0 0 20px rgba(0,212,255,0.5));
+      filter: drop-shadow(0 0 20px rgba(0, 212, 255, 0.5));
     }
+
     .logo h1 {
       font-size: 1.35rem;
       font-weight: 700;
@@ -89,6 +142,7 @@
       -webkit-text-fill-color: transparent;
       letter-spacing: 0.5px;
     }
+
     .logo p {
       font-size: 0.78rem;
       color: var(--muted);
@@ -96,7 +150,10 @@
     }
 
     /* Form */
-    .field { margin-bottom: 18px; }
+    .field {
+      margin-bottom: 18px;
+    }
+
     .field label {
       display: block;
       font-size: 0.72rem;
@@ -106,10 +163,11 @@
       letter-spacing: 1.5px;
       margin-bottom: 8px;
     }
+
     .field input {
       width: 100%;
-      background: rgba(255,255,255,0.06);
-      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 12px;
       padding: 13px 16px;
       color: var(--text);
@@ -118,11 +176,15 @@
       outline: none;
       transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
     }
-    .field input::placeholder { color: #4b5563; }
+
+    .field input::placeholder {
+      color: #4b5563;
+    }
+
     .field input:focus {
       border-color: var(--accent);
-      background: rgba(0,212,255,0.05);
-      box-shadow: 0 0 0 3px rgba(0,212,255,0.12);
+      background: rgba(0, 212, 255, 0.05);
+      box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.12);
     }
 
     .btn-login {
@@ -139,29 +201,48 @@
       cursor: pointer;
       letter-spacing: 0.5px;
       transition: opacity 0.2s, transform 0.15s, box-shadow 0.2s;
-      box-shadow: 0 4px 24px rgba(0,212,255,0.25);
+      box-shadow: 0 4px 24px rgba(0, 212, 255, 0.25);
     }
-    .btn-login:hover  { opacity: 0.92; transform: translateY(-1px); box-shadow: 0 8px 32px rgba(0,212,255,0.35); }
-    .btn-login:active { transform: translateY(0); }
-    .btn-login:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .btn-login:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 32px rgba(0, 212, 255, 0.35);
+    }
+
+    .btn-login:active {
+      transform: translateY(0);
+    }
+
+    .btn-login:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
 
     /* Loading spinner inside button */
     .btn-login .spinner {
       display: none;
-      width: 16px; height: 16px;
-      border: 2px solid rgba(255,255,255,0.4);
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.4);
       border-top-color: #fff;
       border-radius: 50%;
       animation: spin 0.6s linear infinite;
       margin: 0 auto;
     }
-    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
 
     /* Error message */
     .error-msg {
       display: none;
-      background: rgba(255,77,109,0.12);
-      border: 1px solid rgba(255,77,109,0.3);
+      background: rgba(255, 77, 109, 0.12);
+      border: 1px solid rgba(255, 77, 109, 0.3);
       color: #ff8099;
       border-radius: 10px;
       padding: 10px 14px;
@@ -170,8 +251,20 @@
       text-align: center;
       animation: fadeIn 0.3s ease;
     }
-    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-    .error-msg.show { display: block; }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+
+    .error-msg.show {
+      display: block;
+    }
 
     .footer-note {
       text-align: center;
@@ -181,6 +274,7 @@
     }
   </style>
 </head>
+
 <body>
   <div class="bg">
     <div class="orb orb-1"></div>
@@ -191,8 +285,8 @@
   <div class="card">
     <div class="logo">
       <span class="icon">🛡️</span>
-      <h1>GAS DETECTOR AI</h1>
-      <p>ESP32 Neural Network v4 — Secure Access</p>
+      <h1>GAS DETECTION AND VENTILATION SYSTEM/h1>
+        <p>ESP32 Access</p>
     </div>
 
     <div id="error-msg" class="error-msg"></div>
@@ -200,11 +294,13 @@
     <form id="login-form" autocomplete="on">
       <div class="field">
         <label for="username">Username</label>
-        <input type="text" id="username" name="username" placeholder="Enter username" required autocomplete="username" />
+        <input type="text" id="username" name="username" placeholder="Enter username" required
+          autocomplete="username" />
       </div>
       <div class="field">
         <label for="password">Password</label>
-        <input type="password" id="password" name="password" placeholder="Enter password" required autocomplete="current-password" />
+        <input type="password" id="password" name="password" placeholder="Enter password" required
+          autocomplete="current-password" />
       </div>
       <button class="btn-login" id="login-btn" type="submit">
         <span id="btn-text">Sign In</span>
@@ -212,20 +308,20 @@
       </button>
     </form>
 
-    <div class="footer-note">Gas Detector AI &bull; Node.js + ESP32 &bull; v1.0</div>
+    <div class="footer-note">Gas Detection and Ventlation System&bull; Node.js + ESP32 &bull; v1.0</div>
   </div>
 
   <script>
-    const form    = document.getElementById('login-form');
-    const errMsg  = document.getElementById('error-msg');
-    const btn     = document.getElementById('login-btn');
+    const form = document.getElementById('login-form');
+    const errMsg = document.getElementById('error-msg');
+    const btn = document.getElementById('login-btn');
     const btnText = document.getElementById('btn-text');
     const spinner = document.getElementById('btn-spinner');
 
     function setLoading(state) {
-      btn.disabled    = state;
-      btnText.style.display  = state ? 'none' : 'inline';
-      spinner.style.display  = state ? 'block' : 'none';
+      btn.disabled = state;
+      btnText.style.display = state ? 'none' : 'inline';
+      spinner.style.display = state ? 'block' : 'none';
     }
 
     function showError(msg) {
@@ -239,10 +335,10 @@
       setLoading(true);
 
       try {
-        const res  = await fetch('/api/auth/login', {
-          method:  'POST',
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body:    JSON.stringify({
+          body: JSON.stringify({
             username: document.getElementById('username').value.trim(),
             password: document.getElementById('password').value
           })
@@ -262,4 +358,5 @@
     });
   </script>
 </body>
+
 </html>
