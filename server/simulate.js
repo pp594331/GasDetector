@@ -12,12 +12,12 @@ const http = require('http');
 const PORT = 8080;
 
 // ── Simulation State ──────────────────────────────
-let fanAlarm       = false;  // driven by scenario alarm level
-let fanManual      = false;  // set by user API call
-let fanActive      = false;  // actual state = fanAlarm || fanManual
-let scenarioIndex   = 0;
-let stepInScenario  = 0;
-let tick            = 0;
+let fanAlarm = false;  // driven by scenario alarm level
+let fanManual = false;  // set by user API call
+let fanActive = false;  // actual state = fanAlarm || fanManual
+let scenarioIndex = 0;
+let stepInScenario = 0;
+let tick = 0;
 
 // ── Scenarios (name, steps, each step ~1s) ────────
 // Each step defines target sensor values.
@@ -33,7 +33,7 @@ const SCENARIOS = [
       r: 0,   // rule_pred: CLEAN
       v: 0,   // voted_pred: CLEAN
       pc: 92, pl: 2, po: 2, pf: 4,   // probabilities
-      l: 0,  c: 0,  s: 0,  m: 0,    // gas ppm
+      l: 0, c: 0, s: 0, m: 0,    // gas ppm
       a: 12,                          // AQI
       t: 28.4, h: 55.0, d: 100,      // temp, hum, damper
       fan: 0
@@ -107,7 +107,7 @@ const SCENARIOS = [
       pc: 12, pl: 4, po: 4, pf: 80,
       l: 0, c: 0, s: 0, m: 0,
       a: 24,
-      t: 52.5, h: 32.0, d: 100,
+      t: 152.5, h: 32.0, d: 100,
       fan: 0
     }
   },
@@ -166,11 +166,11 @@ function simulationTick() {
   tick++;
 
   const scenario = SCENARIOS[scenarioIndex];
-  const target   = scenario.data;
-  const alpha    = 0.18; // interpolation speed — lower = slower transitions
+  const target = scenario.data;
+  const alpha = 0.18; // interpolation speed — lower = slower transitions
 
   // Smoothly interpolate numeric fields toward target
-  const numericFields = ['l','c','s','m','a','t','h','d','pc','pl','po','pf'];
+  const numericFields = ['l', 'c', 's', 'm', 'a', 't', 'h', 'd', 'pc', 'pl', 'po', 'pf'];
   numericFields.forEach(k => {
     current[k] = lerp(current[k], target[k], alpha);
   });
@@ -179,18 +179,18 @@ function simulationTick() {
   const pct = stepInScenario / scenario.durationTicks;
   if (pct > 0.2) {
     current.al = target.al;
-    current.n  = target.n;
-    current.r  = target.r;
-    current.v  = target.v;
+    current.n = target.n;
+    current.r = target.r;
+    current.v = target.v;
   }
 
   // Fan alarm is based on current.al (what the dashboard actually shows)
   // This keeps fan state always consistent with the displayed alarm level
-  fanAlarm  = (current.al >= 2);
+  fanAlarm = (current.al >= 2);
   fanActive = fanAlarm || fanManual;
-  current.fan       = fanActive  ? 1 : 0;
-  current.fanAlarm  = fanAlarm   ? 1 : 0;
-  current.fanManual = fanManual  ? 1 : 0;
+  current.fan = fanActive ? 1 : 0;
+  current.fanAlarm = fanAlarm ? 1 : 0;
+  current.fanManual = fanManual ? 1 : 0;
 
   // Add subtle sensor noise for realism
   current.t = addNoise(current.t, 0.05);
@@ -205,7 +205,7 @@ function simulationTick() {
   // Advance to next scenario
   if (stepInScenario >= scenario.durationTicks) {
     stepInScenario = 0;
-    scenarioIndex  = (scenarioIndex + 1) % SCENARIOS.length;
+    scenarioIndex = (scenarioIndex + 1) % SCENARIOS.length;
     const next = SCENARIOS[scenarioIndex];
     console.log(`\n[SIM] ▶ Scenario: "${next.name}"`);
   }
@@ -214,24 +214,24 @@ function simulationTick() {
 // ── Build JSON payload (matches real ESP32 format) ─
 function buildPayload() {
   return JSON.stringify({
-    l:   Math.round(current.l),
-    c:   Math.round(current.c),
-    s:   Math.round(current.s),
-    m:   Math.round(current.m),
-    a:   Math.round(current.a),
-    t:   parseFloat(current.t.toFixed(1)),
-    h:   parseFloat(current.h.toFixed(1)),
-    d:   Math.round(current.d),
-    al:  current.al,
-    n:   current.n,
-    r:   current.r,
-    v:   current.v,
-    pc:  Math.round(current.pc),
-    pl:  Math.round(current.pl),
-    po:  Math.round(current.po),
-    pf:  Math.round(current.pf),
-    fan:       current.fan,
-    fanAlarm:  current.fanAlarm  || 0,
+    l: Math.round(current.l),
+    c: Math.round(current.c),
+    s: Math.round(current.s),
+    m: Math.round(current.m),
+    a: Math.round(current.a),
+    t: parseFloat(current.t.toFixed(1)),
+    h: parseFloat(current.h.toFixed(1)),
+    d: Math.round(current.d),
+    al: current.al,
+    n: current.n,
+    r: current.r,
+    v: current.v,
+    pc: Math.round(current.pc),
+    pl: Math.round(current.pl),
+    po: Math.round(current.po),
+    pf: Math.round(current.pf),
+    fan: current.fan,
+    fanAlarm: current.fanAlarm || 0,
     fanManual: current.fanManual || 0
   });
 }
@@ -260,16 +260,16 @@ const server = http.createServer((req, res) => {
   // ── GET or POST /api/fan ── fan MANUAL control only
   // fanAlarm (alarm-driven) is NEVER overridden here.
   if (url === '/api/fan') {
-    const qp    = new URLSearchParams(req.url.split('?')[1] || '');
+    const qp = new URLSearchParams(req.url.split('?')[1] || '');
     const state = qp.get('state');
-    if (state === '1') { fanManual = true;  console.log('[SIM] 🌀 Fan MANUAL ON via API'); }
+    if (state === '1') { fanManual = true; console.log('[SIM] 🌀 Fan MANUAL ON via API'); }
     if (state === '0') { fanManual = false; console.log('[SIM] 💤 Fan MANUAL OFF via API'); }
     fanActive = fanAlarm || fanManual;
 
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({
-      fan:       fanActive ? 1 : 0,
-      fanAlarm:  fanAlarm  ? 1 : 0,
+      fan: fanActive ? 1 : 0,
+      fanAlarm: fanAlarm ? 1 : 0,
       fanManual: fanManual ? 1 : 0
     }));
     return;
