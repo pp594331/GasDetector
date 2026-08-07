@@ -7,7 +7,8 @@
   <title>Gas Detection and Ventilation System - Login</title>
   <meta name="description" content=" Login portal for the ESP32 Gas Detection and Ventilation system." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet" />
   <style>
     *,
     *::before,
@@ -17,25 +18,96 @@
       box-sizing: border-box;
     }
 
-    :root {
-      --accent: #00d4ff;
-      --accent2: #7b2ff7;
-      --danger: #ff4d6d;
+    /* ── 5 Color Theme Palette Definitions ── */
+    :root, [data-theme="scada"] {
+      --accent: #38bdf8;
+      --accent2: #14b8a6;
+      --danger: #ef4444;
       --glass-bg: rgba(255, 255, 255, 0.05);
       --glass-border: rgba(255, 255, 255, 0.12);
       --text: #e8eaf0;
       --muted: #6b7280;
+      --surface: #0f172a;
+      --bg-main: #0b0f19;
+      --orb1: #0284c7;
+      --orb2: #0d9488;
+      --orb3: #3b82f6;
+    }
+
+    /* OLED Pure Pitch Dark */
+    [data-theme="oled"] {
+      --accent: #00ff88;
+      --accent2: #00e5ff;
+      --danger: #ff1744;
+      --glass-bg: rgba(20, 20, 20, 0.9);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --text: #ffffff;
+      --muted: #888888;
+      --surface: #090909;
+      --bg-main: #000000;
+      --orb1: transparent;
+      --orb2: transparent;
+      --orb3: transparent;
+    }
+
+    /* Cyberpunk Neon */
+    [data-theme="cyberpunk"] {
+      --accent: #ff007f;
+      --accent2: #7b2ff7;
+      --danger: #ff0055;
+      --glass-bg: rgba(255, 255, 255, 0.05);
+      --glass-border: rgba(255, 0, 127, 0.25);
+      --text: #f1e8ff;
+      --muted: #9a8bb0;
+      --surface: #130924;
+      --bg-main: #0a0514;
+      --orb1: #7b2ff7;
+      --orb2: #ff007f;
+      --orb3: #00d4ff;
+    }
+
+    /* Emerald Eco-Green */
+    [data-theme="emerald"] {
+      --accent: #10b981;
+      --accent2: #06b6d4;
+      --danger: #ef4444;
+      --glass-bg: rgba(255, 255, 255, 0.04);
+      --glass-border: rgba(16, 185, 129, 0.22);
+      --text: #e6f7f0;
+      --muted: #5a8f7b;
+      --surface: #0a1c15;
+      --bg-main: #05120d;
+      --orb1: #059669;
+      --orb2: #10b981;
+      --orb3: #0ea5e9;
+    }
+
+    /* Midnight Cobalt */
+    [data-theme="cobalt"] {
+      --accent: #60a5fa;
+      --accent2: #818cf8;
+      --danger: #f87171;
+      --glass-bg: rgba(255, 255, 255, 0.04);
+      --glass-border: rgba(96, 165, 250, 0.22);
+      --text: #eaeeff;
+      --muted: #6b77a1;
+      --surface: #0f1738;
+      --bg-main: #070b19;
+      --orb1: #2563eb;
+      --orb2: #4f46e5;
+      --orb3: #06b6d4;
     }
 
     body {
-      font-family: 'Inter', sans-serif;
-      background: #07070f;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg-main);
       color: var(--text);
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
+      transition: background 0.3s ease, color 0.3s ease;
     }
 
     /* Animated orb background */
@@ -52,12 +124,13 @@
       filter: blur(120px);
       opacity: 0.35;
       animation: drift 12s ease-in-out infinite alternate;
+      transition: background 0.5s ease;
     }
 
     .orb-1 {
       width: 600px;
       height: 600px;
-      background: #7b2ff7;
+      background: var(--orb1);
       top: -200px;
       left: -200px;
       animation-delay: 0s;
@@ -66,7 +139,7 @@
     .orb-2 {
       width: 500px;
       height: 500px;
-      background: #00d4ff;
+      background: var(--orb2);
       bottom: -150px;
       right: -150px;
       animation-delay: -5s;
@@ -75,7 +148,7 @@
     .orb-3 {
       width: 400px;
       height: 400px;
-      background: #ff4d6d;
+      background: var(--orb3);
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
@@ -269,8 +342,48 @@
     .footer-note {
       text-align: center;
       font-size: 0.68rem;
-      color: #374151;
+      color: var(--muted);
       margin-top: 24px;
+    }
+
+    /* ── Theme Switcher ── */
+    .theme-select-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 6px 12px;
+      margin-bottom: 20px;
+      transition: all 0.2s ease;
+    }
+
+    .theme-select-wrap:hover {
+      border-color: var(--accent);
+      background: var(--glass-hover);
+    }
+
+    .theme-icon {
+      font-size: 0.85rem;
+    }
+
+    .theme-select {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .theme-select option {
+      background: #0f172a;
+      color: #e8eaf0;
+      padding: 8px;
     }
   </style>
 </head>
@@ -287,6 +400,17 @@
       <span class="icon">🛡️</span>
       <h1>GAS DETECTION AND VENTILATION SYSTEM </h1>
       <p>ESP32 Access</p>
+    </div>
+
+    <div class="theme-select-wrap">
+      <span class="theme-icon">🎨</span>
+      <select id="theme-select" class="theme-select" aria-label="Select Color Theme">
+        <option value="scada">SCADA Slate (Default)</option>
+        <option value="oled">OLED Pitch Black</option>
+        <option value="cyberpunk">Cyberpunk Neon</option>
+        <option value="emerald">Emerald Eco-Green</option>
+        <option value="cobalt">Midnight Cobalt</option>
+      </select>
     </div>
 
     <div id="error-msg" class="error-msg"></div>
@@ -312,6 +436,25 @@
   </div>
 
   <script>
+    // Theme Manager
+    const themeSelect = document.getElementById('theme-select');
+    const savedTheme = localStorage.getItem('gas_detector_theme') || 'scada';
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      if (themeSelect) themeSelect.value = theme;
+    }
+
+    applyTheme(savedTheme);
+
+    if (themeSelect) {
+      themeSelect.addEventListener('change', (e) => {
+        const selected = e.target.value;
+        localStorage.setItem('gas_detector_theme', selected);
+        applyTheme(selected);
+      });
+    }
+
     const form = document.getElementById('login-form');
     const errMsg = document.getElementById('error-msg');
     const btn = document.getElementById('login-btn');

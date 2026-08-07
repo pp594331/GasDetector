@@ -6,10 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Gas Detector — Dashboard</title>
   <meta name="description"
-    content="Real-time ESP32 Gas Detection and Ventilation system monitoring dashboard with neural network predictions." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
-    rel="stylesheet" />
+    content="Real-time ESP32 Gas Detection and Ventilation system monitoring dashboard with neural network predictions." />  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet" />
   <style>
     *,
     *::before,
@@ -19,20 +18,109 @@
       box-sizing: border-box;
     }
 
-    :root {
-      --accent: #00d4ff;
-      --accent2: #7b2ff7;
-      --clean: #00e676;
-      --warn: #ffea00;
-      --high: #ff6d00;
-      --danger: #ff1744;
-      --filtered: #7c4dff;
+    /* ── 5 Color Theme Palette Definitions ── */
+    :root, [data-theme="scada"] {
+      --accent: #38bdf8;
+      --accent2: #14b8a6;
+      --clean: #10b981;
+      --warn: #f59e0b;
+      --high: #f97316;
+      --danger: #ef4444;
+      --filtered: #6366f1;
       --glass-bg: rgba(255, 255, 255, 0.04);
       --glass-border: rgba(255, 255, 255, 0.08);
       --glass-hover: rgba(255, 255, 255, 0.09);
       --text: #e8eaf0;
       --muted: #6b7280;
-      --surface: #0d0d1a;
+      --surface: #0f172a;
+      --bg-main: #0b0f19;
+      --orb1: #0284c7;
+      --orb2: #0d9488;
+      --orb3: #3b82f6;
+    }
+
+    /* OLED Pure Pitch Dark */
+    [data-theme="oled"] {
+      --accent: #00ff88;
+      --accent2: #00e5ff;
+      --clean: #00ff88;
+      --warn: #ffe600;
+      --high: #ff7700;
+      --danger: #ff1744;
+      --filtered: #a78bfa;
+      --glass-bg: rgba(20, 20, 20, 0.9);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --glass-hover: rgba(40, 40, 40, 0.95);
+      --text: #ffffff;
+      --muted: #888888;
+      --surface: #090909;
+      --bg-main: #000000;
+      --orb1: transparent;
+      --orb2: transparent;
+      --orb3: transparent;
+    }
+
+    /* Cyberpunk Neon */
+    [data-theme="cyberpunk"] {
+      --accent: #ff007f;
+      --accent2: #7b2ff7;
+      --clean: #00e676;
+      --warn: #ffea00;
+      --high: #ff6d00;
+      --danger: #ff0055;
+      --filtered: #a855f7;
+      --glass-bg: rgba(255, 255, 255, 0.05);
+      --glass-border: rgba(255, 0, 127, 0.25);
+      --glass-hover: rgba(255, 0, 127, 0.12);
+      --text: #f1e8ff;
+      --muted: #9a8bb0;
+      --surface: #130924;
+      --bg-main: #0a0514;
+      --orb1: #7b2ff7;
+      --orb2: #ff007f;
+      --orb3: #00d4ff;
+    }
+
+    /* Emerald Eco-Green */
+    [data-theme="emerald"] {
+      --accent: #10b981;
+      --accent2: #06b6d4;
+      --clean: #10b981;
+      --warn: #f59e0b;
+      --high: #f97316;
+      --danger: #ef4444;
+      --filtered: #34d399;
+      --glass-bg: rgba(255, 255, 255, 0.04);
+      --glass-border: rgba(16, 185, 129, 0.22);
+      --glass-hover: rgba(16, 185, 129, 0.1);
+      --text: #e6f7f0;
+      --muted: #5a8f7b;
+      --surface: #0a1c15;
+      --bg-main: #05120d;
+      --orb1: #059669;
+      --orb2: #10b981;
+      --orb3: #0ea5e9;
+    }
+
+    /* Midnight Cobalt */
+    [data-theme="cobalt"] {
+      --accent: #60a5fa;
+      --accent2: #818cf8;
+      --clean: #34d399;
+      --warn: #fbbf24;
+      --high: #fb923c;
+      --danger: #f87171;
+      --filtered: #a78bfa;
+      --glass-bg: rgba(255, 255, 255, 0.04);
+      --glass-border: rgba(96, 165, 250, 0.22);
+      --glass-hover: rgba(96, 165, 250, 0.1);
+      --text: #eaeeff;
+      --muted: #6b77a1;
+      --surface: #0f1738;
+      --bg-main: #070b19;
+      --orb1: #2563eb;
+      --orb2: #4f46e5;
+      --orb3: #06b6d4;
     }
 
     html {
@@ -40,11 +128,12 @@
     }
 
     body {
-      font-family: 'Inter', sans-serif;
-      background: #07070f;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg-main);
       color: var(--text);
       min-height: 100vh;
       padding: 0 0 40px;
+      transition: background 0.3s ease, color 0.3s ease;
     }
 
     /* ── Animated Background ── */
@@ -62,12 +151,13 @@
       filter: blur(130px);
       opacity: 0.22;
       animation: orbDrift 16s ease-in-out infinite alternate;
+      transition: background 0.5s ease;
     }
 
     .orb-1 {
       width: 700px;
       height: 700px;
-      background: #7b2ff7;
+      background: var(--orb1);
       top: -250px;
       left: -200px;
     }
@@ -75,7 +165,7 @@
     .orb-2 {
       width: 550px;
       height: 550px;
-      background: #00d4ff;
+      background: var(--orb2);
       bottom: -200px;
       right: -150px;
       animation-delay: -7s;
@@ -84,11 +174,11 @@
     .orb-3 {
       width: 400px;
       height: 400px;
-      background: #ff6d00;
+      background: var(--orb3);
       top: 40%;
       left: 55%;
       animation-delay: -3s;
-      opacity: 0.1;
+      opacity: 0.12;
     }
 
     @keyframes orbDrift {
@@ -199,7 +289,7 @@
       color: var(--muted);
       border-radius: 10px;
       padding: 7px 14px;
-      font-family: 'Inter', sans-serif;
+      font-family: inherit;
       font-size: 0.76rem;
       cursor: pointer;
       transition: all 0.2s;
@@ -209,6 +299,44 @@
       background: rgba(255, 77, 77, 0.12);
       border-color: rgba(255, 77, 77, 0.3);
       color: #ff8080;
+    }
+
+    /* ── Theme Switcher ── */
+    .theme-select-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 4px 10px;
+      transition: all 0.2s ease;
+    }
+
+    .theme-select-wrap:hover {
+      border-color: var(--accent);
+      background: var(--glass-hover);
+    }
+
+    .theme-icon {
+      font-size: 0.85rem;
+    }
+
+    .theme-select {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .theme-select option {
+      background: #0f172a;
+      color: #e8eaf0;
+      padding: 8px;
     }
 
     /* ── Status Hero ── */
@@ -731,6 +859,16 @@
         </div>
       </div>
       <div class="header-right">
+        <div class="theme-select-wrap">
+          <span class="theme-icon">🎨</span>
+          <select id="theme-select" class="theme-select" aria-label="Select Color Theme">
+            <option value="scada">SCADA Slate (Default)</option>
+            <option value="oled">OLED Pitch Black</option>
+            <option value="cyberpunk">Cyberpunk Neon</option>
+            <option value="emerald">Emerald Eco-Green</option>
+            <option value="cobalt">Midnight Cobalt</option>
+          </select>
+        </div>
         <div class="conn-badge">
           <div class="conn-dot" id="conn-dot"></div>
           <span id="conn-label">Connecting...</span>
@@ -913,6 +1051,27 @@
     // DOM refs
     // ─────────────────────────────────────────────
     const el = id => document.getElementById(id);
+
+    // ─────────────────────────────────────────────
+    // Theme Manager
+    // ─────────────────────────────────────────────
+    const themeSelect = el('theme-select');
+    const savedTheme = localStorage.getItem('gas_detector_theme') || 'scada';
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      if (themeSelect) themeSelect.value = theme;
+    }
+
+    applyTheme(savedTheme);
+
+    if (themeSelect) {
+      themeSelect.addEventListener('change', (e) => {
+        const selected = e.target.value;
+        localStorage.setItem('gas_detector_theme', selected);
+        applyTheme(selected);
+      });
+    }
 
     // ─────────────────────────────────────────────
     // AQI arc helper
