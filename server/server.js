@@ -3,22 +3,22 @@
 // =====================================================
 require('dotenv').config();
 
-const express    = require('express');
-const session    = require('express-session');
+const express = require('express');
+const session = require('express-session');
 const bodyParser = require('body-parser');
-const fetch      = require('node-fetch');
-const path       = require('path');
+const fetch = require('node-fetch');
+const path = require('path');
 
-const app  = express();
+const app = express();
 const PORT = process.env.PORT || 3000;
 
 // ──────────────────────────────────────────────────
 // Configuration
 // ──────────────────────────────────────────────────
-const ESP32_IP        = process.env.ESP32_IP || '192.168.1.100';
-const ADMIN_USERNAME  = process.env.ADMIN_USERNAME || 'admin';
-const ADMIN_PASSWORD  = process.env.ADMIN_PASSWORD || 'password123';
-const SESSION_SECRET  = process.env.SESSION_SECRET || 'change-me-in-production';
+const ESP32_IP = process.env.ESP32_IP || '127.0.0.1:8080';
+const ADMIN_USERNAME = process.env.ADMIN_USERNAME || 'admin';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'password123';
+const SESSION_SECRET = process.env.SESSION_SECRET || 'change-me-in-production';
 
 // ──────────────────────────────────────────────────
 // Middleware
@@ -125,11 +125,11 @@ app.get('/dashboard', requireAuth, (req, res) => {
 app.get('/api/telemetry', requireAuth, async (req, res) => {
   try {
     const esp32Res = await fetchESP32('/api/data');
-    const data     = await esp32Res.json();
+    const data = await esp32Res.json();
 
     // Augment with server-side metadata
-    data.timestamp  = new Date().toISOString();
-    data.esp32_ip   = ESP32_IP;
+    data.timestamp = new Date().toISOString();
+    data.esp32_ip = ESP32_IP;
     data.server_ver = '1.0.0';
 
     res.json(data);
@@ -153,7 +153,7 @@ app.post('/api/fan', requireAuth, async (req, res) => {
   }
   try {
     const esp32Res = await fetchESP32(`/api/fan?state=${state}`);
-    const data     = await esp32Res.json();
+    const data = await esp32Res.json();
     res.json({ success: true, fan: data.fan });
   } catch (err) {
     res.status(503).json({ error: 'ESP32 unreachable' });

@@ -88,6 +88,42 @@ const SCENARIOS = [
     }
   },
   {
+    name: 'Methane Spike — High Gas',
+    durationTicks: 25,
+    data: {
+      al: 2, n: 1, r: 1, v: 1,
+      pc: 5, pl: 75, po: 5, pf: 15,
+      l: 120, c: 0, s: 350, m: 1450,
+      a: 172,
+      t: 29.7, h: 56.0, d: 87,
+      fan: 1
+    }
+  },
+  {
+    name: 'High Temp Spike (Ambient Heat — False Alarm)',
+    durationTicks: 20,
+    data: {
+      al: 0, n: 4, r: 4, v: 4,
+      pc: 12, pl: 4, po: 4, pf: 80,
+      l: 0, c: 0, s: 0, m: 0,
+      a: 24,
+      t: 52.5, h: 32.0, d: 100,
+      fan: 0
+    }
+  },
+  {
+    name: '!! DANGER !! — High Temp & Smoke (Possible Fire)',
+    durationTicks: 25,
+    data: {
+      al: 3, n: 3, r: 3, v: 3,
+      pc: 1, pl: 5, po: 10, pf: 2,
+      l: 50, c: 450, s: 1250, m: 80,
+      a: 295,
+      t: 64.5, h: 24.0, d: 75,
+      fan: 1
+    }
+  },
+  {
     name: 'Humidity Spike — Filtered (False Alarm)',
     durationTicks: 20,
     data: {
@@ -161,6 +197,8 @@ function simulationTick() {
   current.h = addNoise(current.h, 0.2);
   if (current.l > 10) current.l = Math.max(0, addNoise(current.l, current.l * 0.02));
   if (current.c > 10) current.c = Math.max(0, addNoise(current.c, current.c * 0.02));
+  if (current.s > 10) current.s = Math.max(0, addNoise(current.s, current.s * 0.02));
+  if (current.m > 10) current.m = Math.max(0, addNoise(current.m, current.m * 0.02));
 
   stepInScenario++;
 
