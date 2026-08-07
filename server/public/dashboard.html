@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gas Detector — Dashboard</title>
+  <meta name="description"
+    content="Real-time ESP32 Gas Detector AI monitoring dashboard with neural network predictions." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <style>
+    *,
+    *::before,
+    *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --accent: #00d4ff;
+      --accent2: #7b2ff7;
+      --clean: #00e676;
+      --warn: #ffea00;
+      --high: #ff6d00;
+      --danger: #ff1744;
+      --filtered: #7c4dff;
+      --glass-bg: rgba(255, 255, 255, 0.04);
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --glass-hover: rgba(255, 255, 255, 0.09);
+      --text: #e8eaf0;
+      --muted: #6b7280;
+      --surface: #0d0d1a;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #07070f;
+      color: var(--text);
+      min-height: 100vh;
+      padding: 0 0 40px;
+    }
+
+    /* ── Animated Background ── */
+    .bg-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(130px);
+      opacity: 0.22;
+      animation: orbDrift 16s ease-in-out infinite alternate;
+    }
+
+    .orb-1 {
+      width: 700px;
+      height: 700px;
+      background: #7b2ff7;
+      top: -250px;
+      left: -200px;
+    }
+
+    .orb-2 {
+      width: 550px;
+      height: 550px;
+      background: #00d4ff;
+      bottom: -200px;
+      right: -150px;
+      animation-delay: -7s;
+    }
+
+    .orb-3 {
+      width: 400px;
+      height: 400px;
+      background: #ff6d00;
+      top: 40%;
+      left: 55%;
+      animation-delay: -3s;
+      opacity: 0.1;
+    }
+
+    @keyframes orbDrift {
+      from {
+        transform: translate(0, 0) scale(1);
+      }
+
+      to {
+        transform: translate(25px, 15px) scale(1.06);
+      }
+    }
+
+    /* ── Layout ── */
+    .page {
+      position: relative;
+      z-index: 1;
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* ── Header ── */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 22px 0 18px;
+      border-bottom: 1px solid var(--glass-border);
+      margin-bottom: 28px;
+    }
+
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .header-brand .logo-icon {
+      font-size: 1.8rem;
+      filter: drop-shadow(0 0 12px rgba(0, 212, 255, 0.5));
+    }
+
+    .header-brand h1 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .header-brand .subtitle {
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .conn-badge {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 0.73rem;
+    }
+
+    .conn-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #9ca3af;
+      transition: background 0.4s;
+    }
+
+    .conn-dot.online {
+      background: var(--clean);
+      box-shadow: 0 0 8px var(--clean);
+      animation: pulse 2s infinite;
+    }
+
+    .conn-dot.offline {
+      background: var(--danger);
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.4;
+      }
+    }
+
+    .btn-logout {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--glass-border);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 7px 14px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.76rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-logout:hover {
+      background: rgba(255, 77, 77, 0.12);
+      border-color: rgba(255, 77, 77, 0.3);
+      color: #ff8080;
+    }
+
+    /* ── Status Hero ── */
+    .status-hero {
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1.5px solid var(--glass-border);
+      border-radius: 20px;
+      padding: 30px 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      transition: border-color 0.5s, box-shadow 0.5s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .status-hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      opacity: 0;
+      transition: opacity 0.5s;
+    }
+
+    .status-hero.lvl-0 {
+      border-color: rgba(0, 230, 118, 0.3);
+      box-shadow: 0 0 40px rgba(0, 230, 118, 0.08);
+    }
+
+    .status-hero.lvl-1 {
+      border-color: rgba(255, 234, 0, 0.3);
+      box-shadow: 0 0 40px rgba(255, 234, 0, 0.08);
+    }
+
+    .status-hero.lvl-2 {
+      border-color: rgba(255, 109, 0, 0.4);
+      box-shadow: 0 0 50px rgba(255, 109, 0, 0.12);
+      animation: borderPulse 1.5s ease-in-out infinite;
+    }
+
+    .status-hero.lvl-3 {
+      border-color: rgba(255, 23, 68, 0.5);
+      box-shadow: 0 0 60px rgba(255, 23, 68, 0.2);
+      animation: borderPulse 0.8s ease-in-out infinite;
+    }
+
+    @keyframes borderPulse {
+
+      0%,
+      100% {
+        box-shadow: 0 0 50px rgba(255, 23, 68, 0.15);
+      }
+
+      50% {
+        box-shadow: 0 0 80px rgba(255, 23, 68, 0.35);
+      }
+    }
+
+    .status-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 2.5px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .status-text {
+      font-size: 2.2rem;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      transition: color 0.4s;
+    }
+
+    .status-text.c0 {
+      color: var(--clean);
+    }
+
+    .status-text.c1 {
+      color: var(--warn);
+    }
+
+    .status-text.c2 {
+      color: var(--high);
+    }
+
+    .status-text.c3 {
+      color: var(--danger);
+    }
+
+    .status-text.cf {
+      color: var(--filtered);
+    }
+
+    .status-meta {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .aqi-circle-wrap {
+      text-align: center;
+    }
+
+    .aqi-circle-wrap .aqi-label {
+      font-size: 0.68rem;
+      color: var(--muted);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    svg.aqi-svg {
+      overflow: visible;
+    }
+
+    .aqi-track {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.07);
+      stroke-width: 8;
+    }
+
+    .aqi-arc {
+      fill: none;
+      stroke-width: 8;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.8s cubic-bezier(.4, 0, .2, 1), stroke 0.5s;
+      transform-origin: center;
+      transform: rotate(-90deg);
+    }
+
+    .aqi-val {
+      font-family: 'Inter', sans-serif;
+      font-weight: 800;
+      fill: var(--text);
+    }
+
+    .aqi-sub {
+      font-family: 'Inter', sans-serif;
+      fill: var(--muted);
+    }
+
+    /* ── Grid ── */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 800px) {
+      .metrics-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 480px) {
+      .metrics-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+      padding: 20px;
+      transition: border-color 0.3s, transform 0.2s, box-shadow 0.2s;
+    }
+
+    .card:hover {
+      border-color: rgba(255, 255, 255, 0.16);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+    }
+
+    .card-label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .card-val {
+      font-size: 2.1rem;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .card-unit {
+      font-size: 0.62rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .card-icon {
+      font-size: 1.4rem;
+      margin-bottom: 8px;
+    }
+
+    /* ── Two-column lower grid ── */
+    .lower-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 700px) {
+      .lower-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ── Gas Bars Panel ── */
+    .panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+      padding: 22px;
+    }
+
+    .panel-title {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--muted);
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--glass-border);
+    }
+
+    .gas-row {
+      margin-bottom: 16px;
+    }
+
+    .gas-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .gas-row-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    .gas-name {
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .gas-ppm {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .gas-ppm span {
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .bar-track {
+      height: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 5px;
+      transition: width 0.7s cubic-bezier(.4, 0, .2, 1);
+      min-width: 0;
+    }
+
+    /* ── Fan Card ── */
+    .fan-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 180px;
+    }
+
+    .fan-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .fan-state-badge {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 5px 14px;
+      border-radius: 20px;
+      transition: all 0.4s;
+    }
+
+    .fan-state-badge.off {
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--muted);
+    }
+
+    .fan-state-badge.on {
+      background: rgba(0, 212, 255, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(0, 212, 255, 0.3);
+    }
+
+    .fan-icon-wrap {
+      position: relative;
+      width: 72px;
+      height: 72px;
+      margin: 12px auto;
+    }
+
+    .fan-icon {
+      font-size: 3.2rem;
+      line-height: 72px;
+      display: block;
+      text-align: center;
+      transition: filter 0.4s;
+    }
+
+    .fan-icon.spinning {
+      animation: fanSpin 0.6s linear infinite;
+      filter: drop-shadow(0 0 12px rgba(0, 212, 255, 0.6));
+    }
+
+    @keyframes fanSpin {
+      from {
+        transform: rotate(0deg);
+      }
+
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .fan-manual-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .fan-btn {
+      flex: 1;
+      padding: 9px;
+      border: 1px solid var(--glass-border);
+      border-radius: 10px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: var(--glass-bg);
+      color: var(--text);
+    }
+
+    .fan-btn.on-btn:hover {
+      background: rgba(0, 212, 255, 0.15);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .fan-btn.off-btn:hover {
+      background: rgba(255, 29, 68, 0.12);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .fan-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .fan-lock-note {
+      font-size: 0.62rem;
+      color: #f59e0b;
+      text-align: center;
+      margin-top: 6px;
+      display: none;
+    }
+
+    .fan-lock-note.show {
+      display: block;
+    }
+
+    /* ── AI Panel ── */
+    .ai-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--glass-border);
+    }
+
+    .ai-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .ai-row-label {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .ai-row-val {
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .prob-row {
+      padding: 8px 0;
+    }
+
+    .prob-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 5px;
+    }
+
+    .prob-name {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .prob-pct {
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+
+    .prob-bar {
+      height: 5px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .prob-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.6s ease;
+    }
+
+    /* ── Env Row ── */
+    .env-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    /* ── Footer ── */
+    .footer {
+      text-align: center;
+      font-size: 0.65rem;
+      color: #374151;
+      padding-top: 20px;
+    }
+
+    /* ── Offline overlay ── */
+    .offline-banner {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      background: rgba(255, 23, 68, 0.12);
+      border-bottom: 1px solid rgba(255, 23, 68, 0.3);
+      color: #ff8099;
+      text-align: center;
+      padding: 10px;
+      font-size: 0.82rem;
+    }
+
+    .offline-banner.show {
+      display: block;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="bg-canvas">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <div class="offline-banner" id="offline-banner">
+    ⚠️ ESP32 Offline — Last data may be stale
+  </div>
+
+  <div class="page">
+    <!-- ── Header ── -->
+    <header class="header">
+      <div class="header-brand">
+        <span class="logo-icon">🛡️</span>
+        <div>
+          <h1>GAS DETECTOR</h1>
+          <div class="subtitle">ESP32 Neural Network v4 &bull; AI</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="conn-badge">
+          <div class="conn-dot" id="conn-dot"></div>
+          <span id="conn-label">Connecting...</span>
+        </div>
+        <button class="btn-logout" id="logout-btn">Sign Out</button>
+      </div>
+    </header>
+
+    <!-- ── Status Hero ── -->
+    <div class="status-hero lvl-0" id="status-hero">
+      <div>
+        <div class="status-label">System Status</div>
+        <div class="status-text c0" id="status-text">INITIALIZING</div>
+        <div class="status-meta" id="status-meta">Waiting for data...</div>
+      </div>
+      <div class="aqi-circle-wrap">
+        <div class="aqi-label">Air Quality Index</div>
+        <svg class="aqi-svg" width="110" height="110" viewBox="0 0 110 110">
+          <circle class="aqi-track" cx="55" cy="55" r="44" />
+          <circle class="aqi-arc" id="aqi-arc" cx="55" cy="55" r="44" stroke="#00e676" stroke-dasharray="276.46"
+            stroke-dashoffset="276.46" />
+          <text class="aqi-val" id="aqi-val" x="55" y="51" text-anchor="middle" font-size="22">--</text>
+          <text class="aqi-sub" x="55" y="67" text-anchor="middle" font-size="10">AQI</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- ── Metric Cards ── -->
+    <div class="metrics-grid">
+      <div class="card">
+        <div class="card-icon">🌡️</div>
+        <div class="card-label">Temperature</div>
+        <div class="card-val" id="temp-val">--</div>
+        <div class="card-unit">degrees Celsius</div>
+      </div>
+      <div class="card">
+        <div class="card-icon">💧</div>
+        <div class="card-label">Humidity</div>
+        <div class="card-val" id="hum-val">--</div>
+        <div class="card-unit">Relative Humidity %</div>
+      </div>
+      <div class="card">
+        <div class="card-icon">🎚️</div>
+        <div class="card-label">Damper Trust</div>
+        <div class="card-val" id="damp-val">--</div>
+        <div class="card-unit">% AI signal confidence</div>
+      </div>
+      <div class="card">
+        <div class="card-icon">⏱️</div>
+        <div class="card-label">Last Update</div>
+        <div class="card-val" style="font-size:1.1rem;padding-top:6px" id="time-val">--</div>
+        <div class="card-unit">local device time</div>
+      </div>
+    </div>
+
+    <!-- ── Lower Grid: Gas Bars + Fan + AI ── -->
+    <div class="lower-grid">
+      <!-- Gas Bars -->
+      <div class="panel">
+        <div class="panel-title">Gas Concentration Levels</div>
+        <div class="gas-row">
+          <div class="gas-row-header">
+            <span class="gas-name" style="color:#ff6d00">LPG</span>
+            <span class="gas-ppm">LPG: <span id="lpg-ppm">0</span> ppm</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" id="lpg-bar" style="width:0%;background:linear-gradient(90deg,#ff6d00,#ff9800)"></div>
+          </div>
+        </div>
+        <div class="gas-row">
+          <div class="gas-row-header">
+            <span class="gas-name" style="color:#f44336">CO</span>
+            <span class="gas-ppm">Carbon Monoxide: <span id="co-ppm">0</span> ppm</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" id="co-bar" style="width:0%;background:linear-gradient(90deg,#c62828,#f44336)"></div>
+          </div>
+        </div>
+        <div class="gas-row">
+          <div class="gas-row-header">
+            <span class="gas-name" style="color:#ffa726">Smoke</span>
+            <span class="gas-ppm">Smoke Index: <span id="smk-ppm">0</span></span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" id="smk-bar" style="width:0%;background:linear-gradient(90deg,#e65100,#ff9800)"></div>
+          </div>
+        </div>
+        <div class="gas-row">
+          <div class="gas-row-header">
+            <span class="gas-name" style="color:#66bb6a">Methane / CH₄</span>
+            <span class="gas-ppm">CH₄: <span id="ch4-ppm">0</span> ppm</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" id="ch4-bar" style="width:0%;background:linear-gradient(90deg,#2e7d32,#66bb6a)"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right col: Fan + AI stacked -->
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <!-- Fan Card -->
+        <div class="panel fan-card">
+          <div class="panel-title">Exhaust Fan Control</div>
+          <div>
+            <div class="fan-status-row">
+              <div>
+                <div class="card-label">Auto Status</div>
+                <div style="font-size:0.9rem;font-weight:600;margin-top:4px" id="fan-auto">Inactive</div>
+              </div>
+              <span class="fan-state-badge off" id="fan-badge">OFF</span>
+            </div>
+            <div style="text-align:center">
+              <span class="fan-icon" id="fan-icon">🌀</span>
+            </div>
+            <div class="fan-manual-row">
+              <button class="fan-btn on-btn" id="fan-on-btn">Manual ON</button>
+              <button class="fan-btn off-btn" id="fan-off-btn">Manual OFF</button>
+            </div>
+            <div class="fan-lock-note" id="fan-lock-note">
+              🔒 Alarm active — cannot turn OFF while gas detected
+            </div>
+          </div>
+        </div>
+
+        <!-- AI Panel -->
+        <div class="panel">
+          <div class="panel-title">AI Diagnostics</div>
+          <div class="ai-row"><span class="ai-row-label">Neural Network</span><span class="ai-row-val"
+              id="nn-pred">--</span></div>
+          <div class="ai-row"><span class="ai-row-label">Expert Rules</span><span class="ai-row-val"
+              id="rule-pred">--</span></div>
+          <div class="ai-row" style="border:none;margin-top:8px;padding-top:4px;display:block">
+            <div class="prob-row">
+              <div class="prob-header"><span class="prob-name">P(Clean)</span><span class="prob-pct"
+                  id="pc-val">--%</span></div>
+              <div class="prob-bar">
+                <div class="prob-fill" id="pc-bar" style="width:0%;background:#00e676"></div>
+              </div>
+            </div>
+            <div class="prob-row">
+              <div class="prob-header"><span class="prob-name">P(LPG)</span><span class="prob-pct"
+                  id="pl-val">--%</span></div>
+              <div class="prob-bar">
+                <div class="prob-fill" id="pl-bar" style="width:0%;background:#ff6d00"></div>
+              </div>
+            </div>
+            <div class="prob-row">
+              <div class="prob-header"><span class="prob-name">P(CO)</span><span class="prob-pct" id="po-val">--%</span>
+              </div>
+              <div class="prob-bar">
+                <div class="prob-fill" id="po-bar" style="width:0%;background:#f44336"></div>
+              </div>
+            </div>
+            <div class="prob-row">
+              <div class="prob-header"><span class="prob-name">P(False)</span><span class="prob-pct"
+                  id="pf-val">--%</span></div>
+              <div class="prob-bar">
+                <div class="prob-fill" id="pf-bar" style="width:0%;background:#7c4dff"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footer">
+      Gas Detector &bull; ESP32 Neural Network v4 &bull; Node.js Backend &bull;
+      Auto-refreshes every second
+    </footer>
+  </div>
+
+  <script>
+    // ─────────────────────────────────────────────
+    // Constants
+    // ─────────────────────────────────────────────
+    const LABELS = ['CLEAN', 'LPG', 'CO', 'SMOKE', 'FILTERED'];
+    const AQI_CIRC = 2 * Math.PI * 44; // circumference of AQI arc
+
+    // ─────────────────────────────────────────────
+    // DOM refs
+    // ─────────────────────────────────────────────
+    const el = id => document.getElementById(id);
+
+    // ─────────────────────────────────────────────
+    // AQI arc helper
+    // ─────────────────────────────────────────────
+    function updateAQI(val) {
+      const pct = Math.min(val / 500, 1);
+      const offset = AQI_CIRC * (1 - pct);
+      const arc = el('aqi-arc');
+      arc.style.strokeDashoffset = offset;
+      arc.style.stroke = val < 50 ? '#00e676' : val < 100 ? '#ffea00' : val < 200 ? '#ff6d00' : '#ff1744';
+      el('aqi-val').textContent = val;
+    }
+
+    // ─────────────────────────────────────────────
+    // Status hero update
+    // ─────────────────────────────────────────────
+    function updateHero(d) {
+      const hero = el('status-hero');
+      const stEl = el('status-text');
+      const metaEl = el('status-meta');
+      const lvl = d.al;
+      const isFiltered = d.v === 4;
+
+      hero.className = 'status-hero ' + (isFiltered ? 'lvl-0' : `lvl-${lvl}`);
+
+      if (isFiltered) {
+        stEl.className = 'status-text cf';
+        stEl.textContent = 'FILTERED';
+        metaEl.textContent = `AI suppressed false alarm (${d.pf}% confidence)`;
+      } else {
+        const labels = ['AIR CLEAN', 'WARNING', 'HIGH GAS', '!! DANGER !!'];
+        const cls = ['c0', 'c1', 'c2', 'c3'];
+        stEl.className = `status-text ${cls[lvl]}`;
+        stEl.textContent = labels[lvl];
+        metaEl.textContent = `Voted: ${LABELS[d.v]} · Alarm Level ${lvl}/3`;
+      }
+    }
+
+    // ─────────────────────────────────────────────
+    // Fan UI update
+    // ─────────────────────────────────────────────
+    function updateFan(d) {
+      const isOn = d.fan === 1;
+      const alarmOn = d.fanAlarm === 1;  // alarm is forcing fan ON
+      const badge = el('fan-badge');
+      const icon = el('fan-icon');
+      const autoEl = el('fan-auto');
+      const offBtn = el('fan-off-btn');
+      const lockNote = el('fan-lock-note');
+
+      // Badge & icon
+      if (isOn) {
+        badge.textContent = 'ON';
+        badge.className = 'fan-state-badge on';
+        icon.className = 'fan-icon spinning';
+      } else {
+        badge.textContent = 'OFF';
+        badge.className = 'fan-state-badge off';
+        icon.className = 'fan-icon';
+      }
+
+      // Status text
+      if (alarmOn) {
+        autoEl.textContent = '⚠️ Alarm — Auto Running';
+        autoEl.style.color = '#ff6d00';
+      } else if (isOn) {
+        autoEl.textContent = 'Manual — Ventilating';
+        autoEl.style.color = '#00d4ff';
+      } else {
+        autoEl.textContent = 'Inactive';
+        autoEl.style.color = '';
+      }
+
+      // Lock Force OFF button when alarm is driving the fan
+      offBtn.disabled = alarmOn;
+      lockNote.classList.toggle('show', alarmOn);
+    }
+
+    // ─────────────────────────────────────────────
+    // Connection state
+    // ─────────────────────────────────────────────
+    function setOnline(online) {
+      const dot = el('conn-dot');
+      const lbl = el('conn-label');
+      const bann = el('offline-banner');
+      dot.className = 'conn-dot ' + (online ? 'online' : 'offline');
+      lbl.textContent = online ? 'ESP32 Online' : 'ESP32 Offline';
+      bann.classList.toggle('show', !online);
+    }
+
+    // ─────────────────────────────────────────────
+    // Data fetch & render
+    // ─────────────────────────────────────────────
+    async function fetchData() {
+      try {
+        const res = await fetch('/api/telemetry');
+        if (res.status === 401) { window.location.href = '/login'; return; }
+
+        const d = await res.json();
+        if (d.offline) { setOnline(false); return; }
+
+        setOnline(true);
+
+        updateAQI(d.a);
+        updateHero(d);
+        updateFan(d);  // pass full data object for alarm-lock logic
+
+        el('temp-val').textContent = parseFloat(d.t).toFixed(1) + '°C';
+        el('hum-val').textContent = Math.round(d.h) + '%';
+        el('damp-val').textContent = d.d + '%';
+        el('time-val').textContent = new Date().toLocaleTimeString();
+
+        // Gas bars (max 2000ppm scale for bar)
+        const bars = [
+          ['lpg', d.l], ['co', d.c], ['smk', d.s], ['ch4', d.m]
+        ];
+        bars.forEach(([id, val]) => {
+          el(id + '-bar').style.width = Math.min(val / 2000 * 100, 100) + '%';
+          el(id + '-ppm').textContent = val;
+        });
+
+        // NN predictions
+        el('nn-pred').textContent = LABELS[d.n] || '--';
+        el('rule-pred').textContent = LABELS[d.r] || '--';
+
+        // Probabilities
+        [['pc', d.pc], ['pl', d.pl], ['po', d.po], ['pf', d.pf]].forEach(([id, pct]) => {
+          el(id + '-val').textContent = (pct ?? '--') + '%';
+          el(id + '-bar').style.width = (pct ?? 0) + '%';
+        });
+
+      } catch (err) {
+        setOnline(false);
+      }
+    }
+
+    // ─────────────────────────────────────────────
+    // Fan manual control
+    // ─────────────────────────────────────────────
+    async function setFan(state) {
+      try {
+        const res = await fetch('/api/fan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ state })
+        });
+        if (res.status === 401) { window.location.href = '/login'; return; }
+        // Refresh immediately so UI reflects actual state from server
+        await fetchData();
+      } catch (err) { console.error('Fan control failed:', err); }
+    }
+
+    el('fan-on-btn').addEventListener('click', () => setFan(1));
+    el('fan-off-btn').addEventListener('click', () => setFan(0));
+
+    // ─────────────────────────────────────────────
+    // Logout
+    // ─────────────────────────────────────────────
+    el('logout-btn').addEventListener('click', async () => {
+      try {
+        await fetch('/api/auth/logout', { method: 'POST' });
+      } finally {
+        window.location.href = '/login';
+      }
+    });
+
+    // ─────────────────────────────────────────────
+    // Start polling
+    // ─────────────────────────────────────────────
+    fetchData();
+    setInterval(fetchData, 1000);
+  </script>
+</body>
+
+</html>
