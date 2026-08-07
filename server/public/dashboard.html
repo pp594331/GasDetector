@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Gas Detector — Dashboard</title>
   <meta name="description"
-    content="Real-time ESP32 Gas Detector AI monitoring dashboard with neural network predictions." />
+    content="Real-time ESP32 Gas Detection and Ventilation system monitoring dashboard with neural network predictions." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
     rel="stylesheet" />
@@ -727,7 +727,7 @@
         <span class="logo-icon">🛡️</span>
         <div>
           <h1>GAS DETECTOR</h1>
-          <div class="subtitle">ESP32 Neural Network v4 &bull; AI</div>
+          <div class="subtitle">ESP32 Neural Network </div>
         </div>
       </div>
       <div class="header-right">
@@ -833,7 +833,7 @@
       <div style="display:flex;flex-direction:column;gap:14px">
         <!-- Fan Card -->
         <div class="panel fan-card">
-          <div class="panel-title">Exhaust Fan Control</div>
+          <div class="panel-title">Ventilation Fan Control</div>
           <div>
             <div class="fan-status-row">
               <div>
@@ -846,11 +846,11 @@
               <span class="fan-icon" id="fan-icon">🌀</span>
             </div>
             <div class="fan-manual-row">
-              <button class="fan-btn on-btn" id="fan-on-btn">Manual ON</button>
-              <button class="fan-btn off-btn" id="fan-off-btn">Manual OFF</button>
+              <button class="fan-btn on-btn" id="fan-on-btn">Turn On Ventilation</button>
+              <button class="fan-btn off-btn" id="fan-off-btn">Turn Off Ventilation</button>
             </div>
             <div class="fan-lock-note" id="fan-lock-note">
-              🔒 Alarm active — cannot turn OFF while gas detected
+              🔒 Alarm active — Unable To Turn Off Ventilation System
             </div>
           </div>
         </div>
@@ -897,7 +897,7 @@
     </div>
 
     <footer class="footer">
-      Gas Detector &bull; ESP32 Neural Network v4 &bull; Node.js Backend &bull;
+      Gas Detection and Ventilation System &bull; ESP32 Neural Network &bull; Node.js Backend &bull;
       Auto-refreshes every second
     </footer>
   </div>
