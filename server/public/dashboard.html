@@ -1204,6 +1204,8 @@
       <div class="titlebar-divider"></div>
       <div class="titlebar-clock" id="clock-display">--:--:--</div>
       <div class="titlebar-divider"></div>
+      <button id="audio-toggle-btn" class="btn-signout" style="margin-right: 2px;">AUDIO: ON</button>
+      <div class="titlebar-divider"></div>
       <button id="theme-toggle-btn" class="btn-signout" style="margin-right: 2px;">THEME: DARK</button>
       <div class="titlebar-divider"></div>
       <button class="btn-signout" id="logout-btn">SIGN OUT</button>
@@ -1431,14 +1433,10 @@
           <div class="trend-channel">
             <div class="trend-channel-header">
               <span class="trend-ch-name" style="color:var(--gas-lpg)">LPG</span>
-              <span>
-                <span class="trend-ch-val" id="trend-lpg-val">0</span>
-                <span class="trend-ch-val-unit">ppm</span>
-                <span style="font-family:var(--font-mono);font-size:0.62rem;color:var(--alarm-text);margin-left:8px">AL-3: 1000 ppm</span>
-              </span>
+              <span id="trend-lpg-val" class="trend-ch-val">0 <span class="trend-ch-val-unit">ppm</span></span>
             </div>
             <div class="trend-canvas-wrap">
-              <canvas class="trend-canvas" id="canvas-lpg" height="54"></canvas>
+              <canvas class="trend-canvas" id="canvas-lpg" height="54" style="cursor:crosshair"></canvas>
             </div>
             <div class="trend-time-label">
               <span>−60 s</span><span>−30 s</span><span>NOW</span>
@@ -1449,14 +1447,10 @@
           <div class="trend-channel">
             <div class="trend-channel-header">
               <span class="trend-ch-name" style="color:var(--gas-co)">CO</span>
-              <span>
-                <span class="trend-ch-val" id="trend-co-val">0</span>
-                <span class="trend-ch-val-unit">ppm</span>
-                <span style="font-family:var(--font-mono);font-size:0.62rem;color:var(--alarm-text);margin-left:8px">AL-3: 800 ppm</span>
-              </span>
+              <span id="trend-co-val" class="trend-ch-val">0 <span class="trend-ch-val-unit">ppm</span></span>
             </div>
             <div class="trend-canvas-wrap">
-              <canvas class="trend-canvas" id="canvas-co" height="54"></canvas>
+              <canvas class="trend-canvas" id="canvas-co" height="54" style="cursor:crosshair"></canvas>
             </div>
             <div class="trend-time-label">
               <span>−60 s</span><span>−30 s</span><span>NOW</span>
@@ -1467,14 +1461,10 @@
           <div class="trend-channel">
             <div class="trend-channel-header">
               <span class="trend-ch-name" style="color:var(--gas-smoke)">SMOKE</span>
-              <span>
-                <span class="trend-ch-val" id="trend-smk-val">0</span>
-                <span class="trend-ch-val-unit">idx</span>
-                <span style="font-family:var(--font-mono);font-size:0.62rem;color:var(--alarm-text);margin-left:8px">AL-3: 700 idx</span>
-              </span>
+              <span id="trend-smk-val" class="trend-ch-val">0 <span class="trend-ch-val-unit">idx</span></span>
             </div>
             <div class="trend-canvas-wrap">
-              <canvas class="trend-canvas" id="canvas-smk" height="54"></canvas>
+              <canvas class="trend-canvas" id="canvas-smk" height="54" style="cursor:crosshair"></canvas>
             </div>
             <div class="trend-time-label">
               <span>−60 s</span><span>−30 s</span><span>NOW</span>
@@ -1485,14 +1475,10 @@
           <div class="trend-channel">
             <div class="trend-channel-header">
               <span class="trend-ch-name" style="color:var(--gas-ch4)">CH₄</span>
-              <span>
-                <span class="trend-ch-val" id="trend-ch4-val">0</span>
-                <span class="trend-ch-val-unit">ppm</span>
-                <span style="font-family:var(--font-mono);font-size:0.62rem;color:var(--alarm-text);margin-left:8px">AL-3: 550 ppm</span>
-              </span>
+              <span id="trend-ch4-val" class="trend-ch-val">0 <span class="trend-ch-val-unit">ppm</span></span>
             </div>
             <div class="trend-canvas-wrap">
-              <canvas class="trend-canvas" id="canvas-ch4" height="54"></canvas>
+              <canvas class="trend-canvas" id="canvas-ch4" height="54" style="cursor:crosshair"></canvas>
             </div>
             <div class="trend-time-label">
               <span>−60 s</span><span>−30 s</span><span>NOW</span>
@@ -1728,9 +1714,25 @@
     // ─────────────────────────────────────────────────────────────────
     // Draw a sparkline on a canvas
     // ─────────────────────────────────────────────────────────────────
-    function drawSparkline(canvasId, data, color, alarmThreshold) {
+    // Mouse hover tracking state
+    const hoverState = {
+      lpg: null,
+      co: null,
+      smk: null,
+      ch4: null
+    };
+
+    // ─────────────────────────────────────────────────────────────────
+    // Draw a sparkline on a canvas
+    // ─────────────────────────────────────────────────────────────────
+    function drawSparkline(canvasId, data, color, key) {
       const canvas = el(canvasId);
       if (!canvas) return;
+      
+      const thr = GAS_THRESHOLDS[key];
+      const warnThreshold = thr ? thr.warn : 100;
+      const dangerThreshold = thr ? thr.danger : 1000;
+
       const dpr = window.devicePixelRatio || 1;
       const rect = canvas.getBoundingClientRect();
       const W = rect.width  || canvas.offsetWidth  || 300;
@@ -1749,12 +1751,12 @@
       ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--surface-2').trim() || '#21262e';
       ctx.fillRect(0, 0, W, H);
 
-      // Compute y-scale: max of data vs alarm threshold, with 20% headroom
-      const maxVal = Math.max(...data, alarmThreshold * 1.1, 10);
-      const yScale = (H - 8) / maxVal;
+      // Compute y-scale: max of data vs danger threshold, with 15% headroom
+      const maxVal = Math.max(...data, dangerThreshold * 1.15, 10);
+      const yScale = (H - 12) / maxVal;
 
-      // Grid lines — very faint horizontal lines
-      ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+      // Draw grid lines — faint horizontal lines
+      ctx.strokeStyle = 'rgba(255,255,255,0.03)';
       ctx.lineWidth = 1;
       for (let i = 1; i <= 3; i++) {
         const y = H - (maxVal / 4 * i) * yScale;
@@ -1764,20 +1766,34 @@
         ctx.stroke();
       }
 
-      // Alarm threshold line — dashed
-      if (alarmThreshold > 0) {
-        const alarmY = H - alarmThreshold * yScale;
-        if (alarmY > 0 && alarmY < H) {
+      // Warning threshold line — dashed orange
+      if (warnThreshold > 0) {
+        const warnY = H - warnThreshold * yScale;
+        if (warnY > 0 && warnY < H) {
+          ctx.strokeStyle = 'rgba(200,127,10,0.35)';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([2, 3]);
+          ctx.beginPath();
+          ctx.moveTo(0, warnY);
+          ctx.lineTo(W, warnY);
+          ctx.stroke();
+        }
+      }
+
+      // Danger threshold line — dashed red
+      if (dangerThreshold > 0) {
+        const dangerY = H - dangerThreshold * yScale;
+        if (dangerY > 0 && dangerY < H) {
           ctx.strokeStyle = 'rgba(176,40,40,0.5)';
           ctx.lineWidth = 1;
           ctx.setLineDash([4, 3]);
           ctx.beginPath();
-          ctx.moveTo(0, alarmY);
-          ctx.lineTo(W, alarmY);
+          ctx.moveTo(0, dangerY);
+          ctx.lineTo(W, dangerY);
           ctx.stroke();
-          ctx.setLineDash([]);
         }
       }
+      ctx.setLineDash([]); // Reset line dash
 
       // Data line
       if (data.some(v => v > 0)) {
@@ -1795,6 +1811,63 @@
         ctx.stroke();
       }
 
+      // Live Min / Max calculation & header readout
+      const minVal = Math.min(...data);
+      const maxValSec = Math.max(...data);
+      const headerValEl = el('trend-' + key + '-val');
+      if (headerValEl) {
+        const unit = key === 'smk' ? 'idx' : 'ppm';
+        headerValEl.innerHTML = `${data[data.length - 1]} <span class="trend-ch-val-unit">${unit}</span> <span style="font-size:0.62rem;color:var(--text-dim);margin-left:8px;font-weight:400">MIN: ${minVal} | MAX: ${maxValSec}</span>`;
+      }
+
+      // Draw interactive hover tooltip crosshair
+      const hoverIndex = hoverState[key];
+      if (hoverIndex !== null && hoverIndex >= 0 && hoverIndex < data.length) {
+        const xStep = W / (HISTORY_LEN - 1);
+        const hoverX = hoverIndex * xStep;
+        const hoverY = H - data[hoverIndex] * yScale;
+
+        // Draw vertical crosshair guide
+        ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(hoverX, 0);
+        ctx.lineTo(hoverX, H);
+        ctx.stroke();
+
+        // Draw dot at intersection
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(hoverX, hoverY, 3.5, 0, 2 * Math.PI);
+        ctx.fill();
+
+        // Tooltip rendering
+        const labelText = `${data[hoverIndex]} (t-${HISTORY_LEN - 1 - hoverIndex}s)`;
+        ctx.font = '9px "IBM Plex Mono", monospace';
+        const textWidth = ctx.measureText(labelText).width;
+
+        // Position tooltip intelligently to avoid clipping edges
+        const tooltipW = textWidth + 8;
+        const tooltipH = 14;
+        let tooltipX = hoverX + 6;
+        if (tooltipX + tooltipW > W) {
+          tooltipX = hoverX - tooltipW - 6;
+        }
+        let tooltipY = hoverY - 14;
+        if (tooltipY < 2) {
+          tooltipY = hoverY + 6;
+        }
+
+        ctx.fillStyle = 'rgba(19,22,26,0.92)';
+        ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+        ctx.lineWidth = 1;
+        ctx.fillRect(tooltipX, tooltipY, tooltipW, tooltipH);
+        ctx.strokeRect(tooltipX, tooltipY, tooltipW, tooltipH);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(labelText, tooltipX + 4, tooltipY + 10);
+      }
+
       ctx.setTransform(1,0,0,1,0,0);
     }
 
@@ -1809,12 +1882,40 @@
     }
 
     function redrawSparklines() {
-      // Alarm threshold lines match firmware AL-3 (critical/danger) values
-      drawSparkline('canvas-lpg', history.lpg, '#c46a10', GAS_THRESHOLDS.lpg.danger);
-      drawSparkline('canvas-co',  history.co,  '#b03030', GAS_THRESHOLDS.co.danger);
-      drawSparkline('canvas-smk', history.smk, '#8a6a20', GAS_THRESHOLDS.smk.danger);
-      drawSparkline('canvas-ch4', history.ch4, '#2a8a50', GAS_THRESHOLDS.ch4.danger);
+      drawSparkline('canvas-lpg', history.lpg, '#c46a10', 'lpg');
+      drawSparkline('canvas-co',  history.co,  '#b03030', 'co');
+      drawSparkline('canvas-smk', history.smk, '#8a6a20', 'smk');
+      drawSparkline('canvas-ch4', history.ch4, '#2a8a50', 'ch4');
     }
+
+    // Bind hover listeners to trend canvases
+    ['lpg', 'co', 'smk', 'ch4'].forEach(key => {
+      const canvas = el('canvas-' + key);
+      if (!canvas) return;
+
+      const trackHover = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const mouseX = e.clientX - rect.left;
+        const W = rect.width || canvas.offsetWidth || 300;
+        const xStep = W / (HISTORY_LEN - 1);
+        const index = Math.min(Math.max(Math.round(mouseX / xStep), 0), HISTORY_LEN - 1);
+
+        hoverState[key] = index;
+        redrawSparklines();
+      };
+
+      const clearHover = () => {
+        hoverState[key] = null;
+        redrawSparklines();
+      };
+
+      canvas.addEventListener('mousemove', trackHover);
+      canvas.addEventListener('mouseleave', clearHover);
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches && e.touches[0]) trackHover(e.touches[0]);
+      }, { passive: true });
+      canvas.addEventListener('touchend', clearHover);
+    });
 
     // ─────────────────────────────────────────────────────────────────
     // AQI update — targets new flat bar (not arc)
@@ -1844,34 +1945,79 @@
       const visMeta    = el('status-meta-visible');
       const levelCode  = el('alarm-level-code-val');
 
-      const lvl        = d.al;
+      const tempNum    = parseFloat(d.t);
       const isFiltered = d.v === 4;
 
+      // Check if any gas sensor actually meets or exceeds its warning threshold
+      const hasGasWarn = (d.l >= GAS_THRESHOLDS.lpg.warn) ||
+                         (d.c >= GAS_THRESHOLDS.co.warn)  ||
+                         (d.s >= GAS_THRESHOLDS.smk.warn) ||
+                         (d.m >= GAS_THRESHOLDS.ch4.warn);
+
       if (isFiltered) {
-        bar.className      = 'alarm-bar lvl-f';
+        bar.className       = 'alarm-bar lvl-f';
         visText.textContent = 'FILTERED — AI SUPPRESSED FALSE ALARM';
         visText.style.color = 'var(--filtered-text)';
         visMeta.textContent = `P(FALSE) = ${d.pf}%  ·  Voted: FILTERED`;
         levelCode.textContent = 'AL-F';
         if (stEl) { stEl.className = 'status-text cf'; stEl.textContent = 'FILTERED'; }
         if (metaEl) metaEl.textContent = `AI suppressed false alarm (${d.pf}% confidence)`;
+
+        // FIX 1: Stop all audio sirens immediately when AI suppresses false alarm
+        updateAudioAlarmState('NORMAL');
       } else {
-        const classes = ['lvl-0','lvl-1','lvl-2','lvl-3'];
-        bar.className   = 'alarm-bar ' + classes[lvl];
-        
-        // Custom fire check: Extreme Temperature (> 80 C) AND not a false alarm
-        if (parseFloat(d.t) >= 80) {
-          visText.textContent = 'DANGER — POSSIBLE FIRE DETECTED';
+        // Fire check: Extreme Temperature (>= 80°C) AND all three AI classifiers agree
+        const aiConfirmsRealEvent = (d.v !== 4) && (d.n !== 4) && (d.r !== 4) && ((d.pf ?? 100) < 40);
+        const isPossibleFire = (tempNum >= 80) && aiConfirmsRealEvent;
+
+        let effLvl = d.al;
+        let labelText = '';
+        let labelColor = '';
+
+        // FIX 2: Evaluate actual sensor readings after fire event completes
+        if (isPossibleFire) {
+          effLvl = 3;
+          labelText = '⚠ DANGER — POSSIBLE FIRE DETECTED';
+          labelColor = 'var(--alarm-text)';
+          visMeta.textContent = `Temp: ${tempNum.toFixed(1)}°C  ·  Voted: ${LABELS[d.v]}  ·  P(False): ${d.pf ?? '--'}%`;
+        } else if (!hasGasWarn && tempNum >= 45) {
+          effLvl = 1;
+          labelText = `THERMAL WARNING — ELEVATED TEMPERATURE (${tempNum.toFixed(1)}°C)`;
+          labelColor = 'var(--warn-text)';
+          visMeta.textContent = `Temp: ${tempNum.toFixed(1)}°C  ·  Gas Sensors: NOMINAL`;
+        } else if (!hasGasWarn && tempNum < 45) {
+          effLvl = 0;
+          labelText = 'AIR CLEAN — ALL SENSORS NOMINAL';
+          labelColor = 'var(--safe-text)';
+          visMeta.textContent = `Voted: ${LABELS[d.v]}  ·  All Sensors Nominal`;
         } else {
-          visText.textContent = ALARM_LABELS[lvl];
+          const colors = ['var(--safe-text)','var(--warn-text)','var(--high-text)','var(--alarm-text)'];
+          labelText = ALARM_LABELS[effLvl];
+          labelColor = colors[effLvl];
+          visMeta.textContent = `Voted: ${LABELS[d.v]}  ·  Alarm Level ${effLvl}/3`;
         }
-        
-        const colors = ['var(--safe-text)','var(--warn-text)','var(--high-text)','var(--alarm-text)'];
-        visText.style.color = colors[lvl];
-        visMeta.textContent = `Voted: ${LABELS[d.v]}  ·  Alarm Level ${lvl}/3`;
-        levelCode.textContent = ALARM_CODES[lvl];
-        if (stEl) { const cls=['c0','c1','c2','c3']; stEl.className=`status-text ${cls[lvl]}`; stEl.textContent=['AIR CLEAN','WARNING','HIGH GAS','!! DANGER !!'][lvl]; }
-        if (metaEl) metaEl.textContent = `Voted: ${LABELS[d.v]} · Alarm Level ${lvl}/3`;
+
+        const classes = ['lvl-0','lvl-1','lvl-2','lvl-3'];
+        bar.className = 'alarm-bar ' + classes[effLvl];
+        visText.textContent = labelText;
+        visText.style.color = labelColor;
+        levelCode.textContent = ALARM_CODES[effLvl];
+
+        if (stEl) {
+          const cls=['c0','c1','c2','c3'];
+          stEl.className=`status-text ${cls[effLvl]}`;
+          stEl.textContent=['AIR CLEAN','WARNING','HIGH GAS','!! DANGER !!'][effLvl];
+        }
+        if (metaEl) metaEl.textContent = `Voted: ${LABELS[d.v]} · Alarm Level ${effLvl}/3`;
+
+        // Audio alert state calculation
+        let targetAudioState = 'NORMAL';
+        if (isPossibleFire || effLvl === 3) {
+          targetAudioState = 'DANGER';
+        } else if (effLvl === 1 || effLvl === 2) {
+          targetAudioState = 'WARN';
+        }
+        updateAudioAlarmState(targetAudioState);
       }
     }
 
@@ -2096,6 +2242,113 @@
     themeBtn.addEventListener('click', () => {
       setTheme(currentTheme === 'dark' ? 'light' : 'dark');
     });
+
+    // ─────────────────────────────────────────────────────────────────
+    // Audio Alarm Manager (Web Audio API)
+    // ─────────────────────────────────────────────────────────────────
+    let audioCtx = null;
+    let audioMuted = false;
+    let sirenInterval = null;
+    let lastAudioState = 'NORMAL'; // 'NORMAL', 'WARN', 'DANGER'
+
+    function initAudioContext() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    // Auto-resume AudioContext on first operator interaction
+    window.addEventListener('click', initAudioContext, { once: true });
+    window.addEventListener('keydown', initAudioContext, { once: true });
+
+    // Single warning chime (520Hz tone for 250ms)
+    function playWarningChime() {
+      if (audioMuted) return;
+      initAudioContext();
+      if (!audioCtx) return;
+
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.25);
+      } catch (e) {}
+    }
+
+    // Danger Siren (Continuous pulsing dual-tone: 800Hz / 1000Hz every 400ms)
+    function startDangerSiren() {
+      if (sirenInterval) return; // already playing
+      let highStep = false;
+
+      const playPulse = () => {
+        if (audioMuted) return;
+        initAudioContext();
+        if (!audioCtx) return;
+
+        try {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(highStep ? 1000 : 800, audioCtx.currentTime);
+          highStep = !highStep;
+
+          gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.35);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.35);
+        } catch (e) {}
+      };
+
+      playPulse();
+      sirenInterval = setInterval(playPulse, 400);
+    }
+
+    function stopDangerSiren() {
+      if (sirenInterval) {
+        clearInterval(sirenInterval);
+        sirenInterval = null;
+      }
+    }
+
+    function updateAudioAlarmState(currentState) {
+      if (currentState === 'DANGER') {
+        startDangerSiren();
+      } else {
+        stopDangerSiren();
+        if (currentState === 'WARN' && lastAudioState === 'NORMAL') {
+          playWarningChime();
+        }
+      }
+      lastAudioState = currentState;
+    }
+
+    const audioBtn = el('audio-toggle-btn');
+    if (audioBtn) {
+      audioBtn.addEventListener('click', () => {
+        initAudioContext();
+        audioMuted = !audioMuted;
+        audioBtn.textContent = audioMuted ? 'AUDIO: MUTED' : 'AUDIO: ON';
+        audioBtn.style.color = audioMuted ? 'var(--alarm-text)' : '';
+        if (audioMuted) {
+          stopDangerSiren();
+        } else if (lastAudioState === 'DANGER') {
+          startDangerSiren();
+        }
+      });
+    }
 
     // ─────────────────────────────────────────────────────────────────
     // Start polling
